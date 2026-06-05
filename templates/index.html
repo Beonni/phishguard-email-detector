@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PhishGuard</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+
+<body>
+  <header class="header">
+    <h1>PhishGuard</h1>
+    <p>Integrated Email & URL Threat Analysis System</p>
+    <span>郵件與惡意連結風險檢測系統</span>
+  </header>
+
+  <main class="container">
+    <section class="card input-card">
+      <h2>郵件分析輸入 / Email Analysis Input</h2>
+
+      <label>郵件主旨 / Email Subject</label>
+      <input id="subject" placeholder="例如 Example: Urgent! Verify your account now" />
+
+      <label>寄件者電子郵件 / Sender Email</label>
+      <input id="sender" placeholder="例如 Example: support@paypa1-alert.com" />
+
+      <label>郵件內容 / Email Body</label>
+      <textarea id="body" placeholder="請將郵件內容貼在這裡... / Paste email content here..."></textarea>
+
+      <label>可疑連結 / Suspicious URL</label>
+      <input id="url" placeholder="例如 Example: http://paypal-security-login-alert.com" />
+
+      <div class="button-row">
+        <button onclick="analyzeEmail()">分析 / Analyze</button>
+        <button class="reset-btn" onclick="resetForm()">重設 / Reset</button>
+      </div>
+    </section>
+
+    <section class="card result-card">
+      <h2>分析結果 / Detection Result</h2>
+
+      <div class="result-summary">
+        <div class="summary-box">
+          <p>預測結果 / PREDICTION</p>
+          <h3 id="prediction">-</h3>
+        </div>
+
+        <div class="summary-box">
+          <p>風險分數 / RISK SCORE</p>
+          <h3><span id="score">0</span>/100</h3>
+        </div>
+
+        <div class="summary-box">
+          <p>風險等級 / RISK LEVEL</p>
+          <h3 id="level">-</h3>
+        </div>
+      </div>
+
+      <div class="risk-bar">
+        <div id="riskFill"></div>
+      </div>
+
+      <div class="info-box">
+        <h3>● 可疑指標 / Suspicious Indicators</h3>
+        <ul id="indicators">
+          <li>尚未有分析結果，請輸入郵件資料後點擊「分析郵件」。</li>
+        </ul>
+      </div>
+
+      <div class="info-box">
+        <h3>● 建議處理方式 / Recommendation</h3>
+        <p id="recommendation">
+          分析完成後將顯示建議處理方式。 / Recommendations will appear after analysis.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="disclaimer">
+    PhishGuard 為 AI 輔助分析系統，可能產生誤判，請勿完全依賴系統判斷。
+  </footer>
+
+  <script>
+    async function analyzeEmail() {
+      const data = {
+        subject: document.getElementById("subject").value,
+        sender: document.getElementById("sender").value,
+        body: document.getElementById("body").value,
+        url: document.getElementById("url").value
+      };
+
+      try {
+        const response = await fetch("/api/analyze", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify(data)
+        });
+
+        const result = await response.json();
+
+        document.getElementById("prediction").innerText = result.prediction;
+        document.getElementById("prediction").style.color = result.color;
+
+        document.getElementById("score").innerText = result.score;
+        document.getElementById("level").innerText = result.level;
+        document.getElementById("level").style.color = result.color;
+
+        const riskFill = document.getElementById("riskFill");
+        riskFill.style.width = result.score + "%";
+        riskFill.style.backgroundColor = result.color;
+
+        const indicatorsList = document.getElementById("indicators");
+        indicatorsList.innerHTML = "";
+
+        result.indicators.forEach(item => {
+          const li = document.createElement("li");
+          li.innerText = item;
+          indicatorsList.appendChild(li);
+        });
+
+        document.getElementById("recommendation").innerHTML = result.recommendation;
+      } catch (error) {
+        alert("分析失敗，請確認 Flask server 是否正常運作。");
+        console.error(error);
+      }
+    }
+
+    function resetForm() {
+      document.getElementById("subject").value = "";
+      document.getElementById("sender").value = "";
+      document.getElementById("body").value = "";
+      document.getElementById("url").value = "";
+
+      document.getElementById("prediction").innerText = "-";
+      document.getElementById("score").innerText = "0";
+      document.getElementById("level").innerText = "-";
+      document.getElementById("riskFill").style.width = "0%";
+
+      document.getElementById("indicators").innerHTML =
+        "<li>尚未有分析結果，請輸入郵件資料後點擊「分析郵件」。</li>";
+
+      document.getElementById("recommendation").innerHTML =
+        "分析完成後將顯示建議處理方式。 / Recommendations will appear after analysis.";
+    }
+  </script>
+</body>
+</html>
